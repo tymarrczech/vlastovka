@@ -13,10 +13,16 @@ Mobilní 2D arkáda, ve které se učíš z vlastních PDF. Papírová vlaštovk
 
 ## Spuštění
 
-Celá hra je v jediném souboru `index.html`, nic se nesestavuje.
+Celá hra je v souboru `index.html`, vedle něj jsou jen ikony a `manifest.json`. Nic se nesestavuje.
 
 - **Jako artefakt v Claude:** funguje vše. Stránka potřebuje schopnosti `sample` (s obrázky), `db`, `user` a `ui`.
-- **Mimo Claude:** po otevření `index.html` v prohlížeči jdou hrát jen ukázkové otázky a psané odpovědi si hráč ohodnotí sám. Tvorba otázek z PDF vyžaduje Claude.
+- **Mimo Claude:** po otevření `index.html` v prohlížeči jdou hrát ukázkové a ručně vložené otázky, psané odpovědi si hráč ohodnotí sám. Automatická tvorba otázek z PDF vyžaduje Claude.
+
+Otázky jde i vložit ručně: hra dá hotové zadání pro libovolnou AI, její odpověď se zkopíruje zpátky. Stejně se dají posílat balíčky mezi hráči.
+
+## Ikona na ploše
+
+Otevři hru na webu (GitHub Pages) a přidej ji na plochu: na iPhonu v Safari přes Sdílet a Přidat na plochu, na Androidu v Chromu přes nabídku a Přidat na plochu.
 
 ## Ovládání
 

@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Vlaštovka učí</title>
 <meta name="claude:search" content="Mobile arcade learning game in Czech or English. The player uploads study PDFs, Claude turns them into quiz questions, and a paper swallow flies through ink blots, pencils and rulers and then into the banner with the right answer. Paper cut-out landscape that changes from noon to night. Each flight is a short lesson with multiple-choice questions and typed answers that Claude checks by meaning. A side-scrolling flyer, quiz game and spaced-repetition flashcards in one.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#1f9bd7">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vlaštovka">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Grandstander:wght@700;800&display=swap">
 <style>
 :root{--ink:#1a1646;--soft:#5b5780;--paper:#fff;--line:#dcd9ee;--tint:#f1effb;--sun:#ffd02e;--red:#d92f3c;--ok:#0b7a53;
@@ -46,6 +54,7 @@ p{margin:0}.small{font-size:14px;color:var(--soft)}
 .pick.off{opacity:.5;pointer-events:none}
 .row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between}
 select,.text{min-height:44px;border:1.5px solid #8d89b5;border-radius:12px;background:#fff;padding:6px 10px;font-size:16px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;text-decoration:underline;text-underline-offset:3px}.imp{display:grid;gap:10px}.up button{background:#fff}#impGo{background:var(--ink);color:#fff}
 .err{color:var(--red);font-weight:600}
 </style>
 <main id="home" class="view">
@@ -55,13 +64,19 @@ select,.text{min-height:44px;border:1.5px solid #8d89b5;border-radius:12px;backg
     <section><h2>Z čeho se učíš</h2><div id="decks"></div></section>
     <section class="up">
       <h2>Přidat podklady</h2>
-      <p>Vyber jedno nebo víc PDF. Claude z každého připraví otázky do hry.</p>
+      <p class="ai">Vyber jedno nebo víc PDF. Claude z každého připraví otázky do hry.</p>
       <div class="row"><label for="count">Otázek z každého PDF</label><select id="count"><option>15</option><option selected>30</option><option>60</option></select></div>
       <div class="row"><label for="qlang">Jazyk otázek</label><select id="qlang"><option value="auto">Stejný jako PDF</option><option value="cs">Čeština</option><option value="en">Angličtina</option><option value="encs">Angličtina, vysvětlení česky</option></select></div>
       <label class="pick" id="pick"><span>Nahrát PDF</span><input id="files" type="file" multiple accept="application/pdf,.pdf,text/plain,.txt"></label>
       <div id="job" hidden><p id="jobText" aria-live="polite" style="font-weight:600"></p><div class="bar"><i id="jobBar" style="width:0"></i></div><button id="stop" style="margin-top:10px;background:#fff">Zastavit</button></div>
       <p id="jobErr" class="err" role="alert" hidden></p>
-      <p class="small">Obsah PDF se pošle Claudovi a počítá se do tvého limitu. Při prvním nahrání tě požádá o povolení.</p>
+      <details id="imp"><summary>Vložit otázky z jiné AI nebo od kamaráda</summary><div class="imp">
+        <p>Zkopíruj zadání a vlož ho i s PDF třeba do ChatGPT nebo Gemini. Odpověď zkopíruj celou a vlož ji sem. Stejně vložíš balíček od kamaráda.</p>
+        <button id="impCopy">Zkopírovat zadání pro AI</button>
+        <label for="impText">Otázky</label><textarea id="impText" rows="5"></textarea>
+        <label for="impName">Název balíčku</label><input id="impName" class="text" maxlength="80">
+        <button id="impGo">Přidat do hry</button><p id="impErr" class="err" role="alert" hidden></p></div></details>
+      <p class="small ai">Obsah PDF se pošle Claudovi a počítá se do tvého limitu. Při prvním nahrání tě požádá o povolení.</p>
     </section>
     <section style="display:grid;gap:10px"><h2>Nastavení</h2>
       <div class="row"><label for="lang">Jazyk hry / Language</label><select id="lang"><option value="cs">Čeština</option><option value="en">English</option></select></div>
@@ -85,6 +100,7 @@ select,.text{min-height:44px;border:1.5px solid #8d89b5;border-radius:12px;backg
 <section id="detail" class="view" hidden><div class="in">
   <div class="row"><button id="back">Zpět</button><button id="delDeck" style="color:var(--red)">Smazat balíček</button></div>
   <label for="deckName" class="small">Název</label><input id="deckName" class="text" maxlength="80" style="margin-top:-10px">
+  <button id="copyDeck" style="justify-self:start">Zkopírovat balíček pro kamaráda</button>
   <p id="deckInfo"></p><div id="qs"></div>
 </div></section>
 
@@ -191,7 +207,7 @@ const EN={
 "nových otázek": "new questions",
 "umíš {0} %": "{0}% learned",
 "Otázky": "Questions",
-"Ukázka zmizí, jakmile nahraješ vlastní PDF.": "The sample disappears once you upload your own PDF.",
+"Ukázka zmizí, jakmile přidáš vlastní otázky.": "The sample disappears once you add your own questions.",
 "Nejlepší let: {0} bodů": "Best flight: {0} points",
 "Vyber aspoň jeden balíček": "Pick at least one deck",
 "Strana {0}": "Page {0}",
@@ -252,13 +268,27 @@ const EN={
 "Lekce bez chyby": "Flawless lesson",
 "Lekce hotová": "Lesson complete",
 "Tvoje odpověď: {0}": "Your answer: {0}",
-"otevřená": "open"
+"otevřená": "open",
+"Vložit otázky z jiné AI nebo od kamaráda": "Paste questions from another AI or a friend",
+"Zkopíruj zadání a vlož ho i s PDF třeba do ChatGPT nebo Gemini. Odpověď zkopíruj celou a vlož ji sem. Stejně vložíš balíček od kamaráda.": "Copy the prompt and paste it with your PDF into ChatGPT or Gemini, for example. Copy the whole reply and paste it here. A deck from a friend goes in the same way.",
+"Zkopírovat zadání pro AI": "Copy the AI prompt",
+"Název balíčku": "Deck name",
+"Přidat do hry": "Add to the game",
+"Zkopírovat balíček pro kamaráda": "Copy deck for a friend",
+"Sem vlož odpověď od AI nebo balíček": "Paste the AI reply or a deck here",
+"Kopírování se nepovedlo. Zkus to v jiném prohlížeči.": "Copying failed. Try another browser.",
+"Zadání zkopírováno. Vlož ho do AI i s PDF.": "Prompt copied. Paste it into the AI with your PDF.",
+"Balíček zkopírován. Pošli ho třeba ve zprávě.": "Deck copied. Send it in a message.",
+"Nejdřív sem vlož otázky.": "Paste some questions first.",
+"Vložené otázky": "Pasted questions",
+"Žádná nová otázka. Tyhle už v balíčku jsou, nebo nemají správný tvar.": "No new questions. They are already in the deck or have the wrong format.",
+"V textu nejsou otázky ve správném tvaru. Zkopíruj celou odpověď AI.": "No usable questions in this text. Copy the whole AI reply."
 };
 let lang=ls.get('lang','cs')==='en'?'en':'cs';
 const t=(s,...a)=>((lang==='en'&&EN[s])||s).replace(/\{(\d)\}/g,(m,i)=>a[i]);
 const fixed=[];{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);for(let n;n=w.nextNode();){const k=n.data.trim();if(EN[k]&&!n.parentElement.closest('script,style,#lang'))fixed.push(v=>n.data=v,k)}
 for(const e of document.querySelectorAll('[aria-label]')){const k=e.getAttribute('aria-label');if(EN[k])fixed.push(v=>e.setAttribute('aria-label',v),k)}}
-function setLang(){document.documentElement.lang=lang;$('lang').value=lang;for(let i=0;i<fixed.length;i+=2)fixed[i](t(fixed[i+1]));$('tA').placeholder=t('Odpověz vlastními slovy')}
+function setLang(){document.documentElement.lang=lang;$('lang').value=lang;for(let i=0;i<fixed.length;i+=2)fixed[i](t(fixed[i+1]));$('tA').placeholder=t('Odpověz vlastními slovy');$('impText').placeholder=t('Sem vlož odpověď od AI nebo balíček')}
 setLang();
 
 /* ---------- Data ---------- */
@@ -334,14 +364,14 @@ function renderHome(){
     const b=el('div','bar'),i=el('i');i.style.width=known(d)+'%';b.append(i);l.append(b);
     const o=el('button','',t('Otázky'));o.onclick=()=>openDeck(d);r.append(c,l,o);box.append(r);
   }
-  if(!decks.size)box.append(el('p','small',t('Ukázka zmizí, jakmile nahraješ vlastní PDF.')));
+  if(!decks.size)box.append(el('p','small',t('Ukázka zmizí, jakmile přidáš vlastní otázky.')));
   $('best').textContent=meta.best?t('Nejlepší let: {0} bodů',meta.best):'';playState();
 }
 function playState(){const n=pool().length;$('play').disabled=!n;$('play').textContent=t(n?'Letět':'Vyber aspoň jeden balíček')}
 
 let cur=null,tt;
 function toast(t,undo){const b=$('toast');b.hidden=false;b.firstChild.textContent=t;b.lastChild.hidden=!undo;b.lastChild.onclick=()=>{b.hidden=true;undo()};clearTimeout(tt);tt=setTimeout(()=>b.hidden=true,6000)}
-function openDeck(d){cur=d;$('home').hidden=true;$('detail').hidden=false;$('detail').scrollTop=0;$('deckName').value=d.sample?t(d.name):d.name;$('deckName').disabled=$('delDeck').hidden=!!d.sample;renderQs()}
+function openDeck(d){cur=d;$('home').hidden=true;$('detail').hidden=false;$('detail').scrollTop=0;$('deckName').value=d.sample?t(d.name):d.name;$('deckName').disabled=$('delDeck').hidden=$('copyDeck').hidden=!!d.sample;renderQs()}
 function qRow(q,extra){const r=el('div','q');r.append(el('b','',q.q),el('span','a',q.a));if(q.e)r.append(el('span','',q.e));if(q.p)r.append(el('span','small',t('Strana {0}',q.p)));if(extra)r.append(extra);return r}
 function renderQs(){const d=cur;$('deckInfo').textContent=plural(d.qs.length,'otázka','otázky','otázek')+'. '+(d.sample?'':t('Otázku, která se nepovedla, můžeš smazat.'));
   $('qs').replaceChildren(...d.qs.map((q,i)=>{let b=null;if(!d.sample){b=el('button','',t('Smazat otázku'));b.onclick=()=>{d.qs.splice(d.qs.indexOf(q),1);store(d.id,d);renderQs();toast(t('Otázka smazána'),()=>{d.qs.splice(i,0,q);store(d.id,d);renderQs()})}}return qRow(q,b)}))}
@@ -440,6 +470,22 @@ $('files').onchange=async()=>{
   if(bad.length){$('jobErr').hidden=false;$('jobErr').textContent=bad.join(' ')}
   if(made)toast(t('Hotovo: {0}',plural(made,'nová otázka','nové otázky','nových otázek')));renderHome();
 };
+
+/* ---------- Vkládání a sdílení balíčků ---------- */
+async function copy(text,ok){try{await navigator.clipboard.writeText(text);toast(t(ok))}catch{const a=el('textarea');a.value=text;a.style.cssText='position:fixed;top:0;opacity:0';document.body.append(a);a.select();let y=false;try{y=document.execCommand('copy')}catch{}a.remove();toast(t(y?ok:'Kopírování se nepovedlo. Zkus to v jiném prohlížeči.'))}}
+$('impCopy').onclick=()=>copy(rules(+$('count').value,[],QL[$('qlang').value]?$('qlang').value:'auto')+'\n\nMateriál je v přiloženém souboru. Pole JSON vrať celé v jednom bloku kódu, bez dalšího textu.','Zadání zkopírováno. Vlož ho do AI i s PDF.');
+$('copyDeck').onclick=()=>copy(JSON.stringify({name:cur.name,questions:cur.qs.map(({q,a,w,o,k,e,p})=>({...(o?{o:true,k}:{w}),q,a,e,p}))}),'Balíček zkopírován. Pošli ho třeba ve zprávě.');
+$('impGo').onclick=()=>{
+  const raw=$('impText').value.trim(),err=m=>{$('impErr').hidden=!m;$('impErr').textContent=m?t(m):''};err();
+  if(!raw)return err('Nejdřív sem vlož otázky.');
+  let x=null;for(const[a,b]of[['{','}'],['[',']']]){const i=raw.indexOf(a),j=raw.lastIndexOf(b);if(i<0||j<i)continue;try{const y=JSON.parse(raw.slice(i,j+1));if(Array.isArray(y)||Array.isArray(y?.questions)){x=y;break}}catch{}}
+  const name=($('impName').value.trim()||(typeof x?.name==='string'?x.name.trim():'')||t('Vložené otázky')).slice(0,80);
+  let d=[...decks.values()].find(y=>y.name===name);d??={kind:'deck',id:uid(),name,qs:[]};
+  const got=valid(x||salvage(raw),d);
+  if(!got.length)return err(d.qs.length?'Žádná nová otázka. Tyhle už v balíčku jsou, nebo nemají správný tvar.':'V textu nejsou otázky ve správném tvaru. Zkopíruj celou odpověď AI.');
+  d.qs.push(...got);decks.set(d.id,d);store(d.id,d);$('impText').value=$('impName').value='';$('imp').open=false;renderHome();toast(t('Hotovo: {0}',plural(got.length,'nová otázka','nové otázky','nových otázek')));$('home').scrollTo({top:0,behavior:calm?'auto':'smooth'});
+};
+if(!window.claude?.use){for(const e of document.querySelectorAll('.ai'))e.hidden=true;$('pick').hidden=true;$('imp').open=true}
 
 /* ---------- Zvuk ---------- */
 let ac;const tone=(f,d=.1,type='triangle',v=.12,at=0)=>{if($('sound').value==='0')return;try{ac??=new(window.AudioContext||webkitAudioContext)();const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch{}};
