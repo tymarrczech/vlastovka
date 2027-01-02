@@ -64,7 +64,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
     <section><h2>Z čeho se učíš</h2><div id="decks"></div></section>
     <section class="up">
       <h2>Přidat podklady</h2>
-      <p class="ai">Vyber jedno nebo víc PDF. Claude z každého připraví otázky do hry.</p>
+      <p class="ai">Vyber jedno nebo víc PDF. AI z každého připraví otázky do hry.</p>
       <div class="row"><label for="count">Otázek z každého PDF</label><select id="count"><option>15</option><option selected>30</option><option>60</option></select></div>
       <div class="row"><label for="qlang">Jazyk otázek</label><select id="qlang"><option value="auto">Stejný jako PDF</option><option value="cs">Čeština</option><option value="en">Angličtina</option><option value="encs">Angličtina, vysvětlení česky</option></select></div>
       <label class="pick" id="pick"><span>Nahrát PDF</span><input id="files" type="file" multiple accept="application/pdf,.pdf,text/plain,.txt"></label>
@@ -76,7 +76,8 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
         <label for="impText">Otázky</label><textarea id="impText" rows="5"></textarea>
         <label for="impName">Název balíčku</label><input id="impName" class="text" maxlength="80">
         <button id="impGo">Přidat do hry</button><p id="impErr" class="err" role="alert" hidden></p></div></details>
-      <p class="small ai">Obsah PDF se pošle Claudovi a počítá se do tvého limitu. Při prvním nahrání tě požádá o povolení.</p>
+      <p class="small" id="cloudNote" hidden>Obsah PDF se pošle AI přes server hry, ten ho neukládá. Denně jde nahrát jen pár PDF.</p>
+      <p class="small ai" id="aiNote">Obsah PDF se pošle Claudovi a počítá se do tvého limitu. Při prvním nahrání tě požádá o povolení.</p>
     </section>
     <section style="display:grid;gap:10px"><h2>Nastavení</h2>
       <div class="row"><label for="lang">Jazyk hry / Language</label><select id="lang"><option value="cs">Čeština</option><option value="en">English</option></select></div>
@@ -168,7 +169,6 @@ const EN={
 "Letět": "Fly",
 "Z čeho se učíš": "What you are learning",
 "Přidat podklady": "Add study material",
-"Vyber jedno nebo víc PDF. Claude z každého připraví otázky do hry.": "Pick one or more PDFs. Claude turns each one into questions for the game.",
 "Otázek z každého PDF": "Questions per PDF",
 "Jazyk otázek": "Question language",
 "Stejný jako PDF": "Same as the PDF",
@@ -226,11 +226,8 @@ const EN={
 "PDF je zamčené heslem. Nahraj odemčenou verzi.": "This PDF is password protected. Upload an unlocked version.",
 "Soubor se nepodařilo otevřít jako PDF.": "This file could not be opened as a PDF.",
 "V PDF není čitelný text. Jde nejspíš o sken, který tady nejde přečíst.": "This PDF has no readable text. It is probably a scan that cannot be read here.",
-"Claude píše otázky z „{0}“: {1} z {2}": "Claude is writing questions from “{0}”: {1} of {2}",
-"Claude studuje „{0}“…": "Claude is studying “{0}”…",
 "Z tohoto souboru se nepodařilo vytvořit žádné otázky.": "No questions could be made from this file.",
 "Připravuji…": "Getting ready…",
-"Otázky jde vytvářet jen po otevření hry v Claude s přihlášeným účtem.": "Questions can only be made when the game is open in Claude and you are signed in.",
 "Něco se pokazilo. Zkus soubor nahrát znovu.": "Something went wrong. Try uploading the file again.",
 "Něco se pokazilo. Zkus to znovu.": "Something went wrong. Please try again.",
 "Hotovo: {0}": "Done: {0}",
@@ -264,7 +261,6 @@ const EN={
 "Zčásti správně": "Partly correct",
 "Sedí tvoje odpověď?": "Does your answer match?",
 "Porovnej význam, ne přesná slova.": "Compare the meaning, not the exact words.",
-"Claude čte tvoji odpověď…": "Claude is reading your answer…",
 "Lekce bez chyby": "Flawless lesson",
 "Lekce hotová": "Lesson complete",
 "Tvoje odpověď: {0}": "Your answer: {0}",
@@ -282,7 +278,18 @@ const EN={
 "Nejdřív sem vlož otázky.": "Paste some questions first.",
 "Vložené otázky": "Pasted questions",
 "Žádná nová otázka. Tyhle už v balíčku jsou, nebo nemají správný tvar.": "No new questions. They are already in the deck or have the wrong format.",
-"V textu nejsou otázky ve správném tvaru. Zkopíruj celou odpověď AI.": "No usable questions in this text. Copy the whole AI reply."
+"V textu nejsou otázky ve správném tvaru. Zkopíruj celou odpověď AI.": "No usable questions in this text. Copy the whole AI reply.",
+"Vyber jedno nebo víc PDF. AI z každého připraví otázky do hry.": "Pick one or more PDFs. AI turns each one into questions for the game.",
+"AI píše otázky z „{0}“: {1} z {2}": "AI is writing questions from “{0}”: {1} of {2}",
+"AI studuje „{0}“…": "AI is studying “{0}”…",
+"AI čte tvoji odpověď…": "AI is reading your answer…",
+"Obsah PDF se pošle AI přes server hry, ten ho neukládá. Denně jde nahrát jen pár PDF.": "The PDF content goes to an AI through the game’s server, which does not store it. You can upload a few PDFs a day.",
+"Server hry neodpovídá. Zkontroluj připojení a zkus to znovu.": "The game’s server is not responding. Check your connection and try again.",
+"Dnešní limit nahrávání je vyčerpaný. Zkus to zítra, nebo otázky vlož z jiné AI.": "You have reached today’s upload limit. Try again tomorrow, or paste questions from another AI.",
+"Hra už na tento měsíc vyčerpala limit AI. Otázky můžeš vložit z jiné AI.": "The game has used up its AI limit for this month. You can still paste questions from another AI.",
+"AI teď neodpovídá. Zkus to za chvíli znovu.": "The AI is not responding right now. Try again in a moment.",
+"Otázky teď vytvořit nejde. Vlož je z jiné AI.": "Questions cannot be created right now. Paste them from another AI.",
+"Soubor je dlouhý, otázky jsou jen z jeho částí. Rozděl ho na menší PDF a nahraj je zvlášť.": "The file is long, so the questions cover only parts of it. Split it into smaller PDFs and upload them separately."
 };
 let lang=ls.get('lang','cs')==='en'?'en':'cs';
 const t=(s,...a)=>((lang==='en'&&EN[s])||s).replace(/\{(\d)\}/g,(m,i)=>a[i]);
@@ -380,11 +387,23 @@ $('back').onclick=()=>{$('detail').hidden=true;$('home').hidden=false;renderHome
 $('delDeck').onclick=()=>{const d=cur;decks.delete(d.id);store(d.id,null);$('back').click();toast(t('Balíček smazán'),()=>{decks.set(d.id,d);store(d.id,d);renderHome()})};
 for(const k of['tempo','sound','count','qlang','len','mode']){const v=ls.get(k);if(v!=null)$(k).value=v;$(k).addEventListener('change',()=>{ls.set(k,$(k).value);if(k==='mode')playState()})}
 
+/* ---------- AI mimo Claude: malý server hry ---------- */
+const API=window.claude?.use||!/^https?:$/.test(location.protocol)?null:/\.github\.io$/.test(location.hostname)?'https://kaleidoscopic-profiterole-b15f29.netlify.app/api/quiz':'/api/quiz';
+let srv=false;
+async function remote(body,signal){
+  let x;try{x=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal})}catch(e){throw signal?.aborted?{code:'cancelled'}:{czech:'Server hry neodpovídá. Zkontroluj připojení a zkus to znovu.'}}
+  const d=await x.json().catch(()=>({}));if(x.ok&&typeof d.text==='string')return d.text;
+  throw{code:{day:'day_limit',month:'month_limit'}[d.error]||'cloud_error'}}
+const readJson=(x,arr)=>{const a=arr?'[':'{',b=arr?']':'}',i=x.indexOf(a),j=x.lastIndexOf(b);try{return JSON.parse(x.slice(i,j+1))}catch{return arr?salvage(x):null}};
+const b64=b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(String(f.result).split(',')[1]);f.onerror=no;f.readAsDataURL(b)});
+function aiMode(){const c=!!window.claude?.use,on=c||srv;for(const e of document.querySelectorAll('.ai'))e.hidden=!on;$('aiNote').hidden=!c;$('cloudNote').hidden=!srv;$('pick').hidden=!on;$('imp').open=!on}
+if(API)fetch(API).then(x=>x.json()).then(d=>{if(d?.ok){srv=true;aiMode()}}).catch(()=>{});
+
 /* ---------- PDF → otázky ---------- */
 const PDFV='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';let pdfP;
 const pdfLib=()=>pdfP??=new Promise((ok,no)=>{const s=el('script');s.src=PDFV+'pdf.min.js';s.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc=PDFV+'pdf.worker.min.js';ok(pdfjsLib)};s.onerror=()=>{pdfP=null;no({czech:'Nepodařilo se načíst čtečku PDF. Zkontroluj připojení a zkus to znovu.'})};document.head.append(s)});
-const ERR={not_granted:'Bez povolení pro Claude nejde otázky vytvořit. Obnov stránku a povol ho.',sampling_disabled:'Claude není pro tvůj účet dostupný.',rate_limited:'Došel limit dotazů. Zkus to později, hotové otázky zůstaly uložené.',session_expired:'Přihlas se znovu do Claude a zkus to ještě jednou.',refused:'Claude z tohoto obsahu otázky vytvořit odmítl.',image_rejected:'Naskenované stránky se nepodařilo přečíst.'};
-const FATAL=['not_granted','sampling_disabled','rate_limited','session_expired','not_declared','capability_disabled','cancelled'];
+const ERR={not_granted:'Bez povolení pro Claude nejde otázky vytvořit. Obnov stránku a povol ho.',sampling_disabled:'Claude není pro tvůj účet dostupný.',rate_limited:'Došel limit dotazů. Zkus to později, hotové otázky zůstaly uložené.',session_expired:'Přihlas se znovu do Claude a zkus to ještě jednou.',refused:'Claude z tohoto obsahu otázky vytvořit odmítl.',day_limit:'Dnešní limit nahrávání je vyčerpaný. Zkus to zítra, nebo otázky vlož z jiné AI.',month_limit:'Hra už na tento měsíc vyčerpala limit AI. Otázky můžeš vložit z jiné AI.',cloud_error:'AI teď neodpovídá. Zkus to za chvíli znovu.',image_rejected:'Naskenované stránky se nepodařilo přečíst.'};
+const FATAL=['not_granted','sampling_disabled','rate_limited','session_expired','not_declared','capability_disabled','cancelled','day_limit','month_limit'];
 const job=(t,p)=>{$('jobText').textContent=t;if(p!=null)$('jobBar').style.width=clamp(p,0,100)+'%'};
 let ctl=null;$('stop').onclick=()=>ctl?.abort();
 const stopped=()=>{if(ctl.signal.aborted)throw{code:'cancelled'}};
@@ -430,22 +449,24 @@ function valid(arr,d){const have=new Set(d.qs.map(q=>q.q.toLowerCase())),out=[];
   return out}
 const salvage=t=>(String(t||'').match(/\{[^{}]*\}/g)||[]).flatMap(s=>{try{return[JSON.parse(s)]}catch{return[]}});
 
+let cutNote=false;
 async function addFile(f,want,sample,lim,ql){
   const src=await readFile(f,!!lim?.images),tasks=[],name=(f.name.replace(/\.(pdf|txt)$/i,'').replace(/_/g,' ').trim()||'PDF')+(QS[ql]||'');
   const chars=src.pages.reduce((s,p)=>s+p.t.length,0),all=src.pages.length+src.scans.length;
   if(src.pages.length){
-    const n=Math.max(3,Math.round(want*src.pages.length/all)),k=Math.max(Math.ceil(n/15),Math.ceil(chars/80000)),size=Math.max(1,Math.ceil(chars/k));
+    const n=Math.max(3,Math.round(want*src.pages.length/all)),k=sample?Math.max(Math.ceil(n/15),Math.ceil(chars/80000)):Math.min(8,Math.max(Math.ceil(n/12),Math.ceil(chars/55000))),size=Math.max(1,Math.ceil(chars/k));
     const text=src.pages.map(p=>(p.n?'[strana '+p.n+']\n':'')+p.t).join('\n\n'),step=Math.ceil(text.length/k);
-    for(let i=0;i<k;i++){let tx=text.slice(i*step,(i+1)*step);const pm=[...text.slice(0,i*step).matchAll(/\[strana (\d+)\]/g)].pop();if(pm)tx=pm[0]+'\n'+tx;tasks.push({n:Math.ceil(n/k),t:tx})}
+    for(let i=0;i<k;i++){let tx=text.slice(i*step,(i+1)*step);if(!sample&&tx.length>55000){tx=tx.slice(0,55000);cutNote=true}const pm=[...text.slice(0,i*step).matchAll(/\[strana (\d+)\]/g)].pop();if(pm)tx=pm[0]+'\n'+tx;tasks.push({n:Math.ceil(n/k),t:tx})}
   }
-  if(src.scans.length){const per=Math.min(lim.images.maxCount||1,6),use=src.scans.slice(0,60),n=Math.max(3,Math.round(want*src.scans.length/all));
+  if(src.scans.length){const per=Math.min(lim.images.maxCount||1,6),use=src.scans.slice(0,sample?60:32),n=Math.max(3,Math.round(want*src.scans.length/all));
     for(let i=0;i<use.length;i+=per)tasks.push({n:Math.max(2,Math.ceil(n*per/use.length)),scan:use.slice(i,i+per)})}
   let d=[...decks.values()].find(x=>x.name===name);const fresh=!d;d??={kind:'deck',id:uid(),name,qs:[]};
   const start=d.qs.length,prog=tasks.map(()=>0),goal=tasks.reduce((s,x)=>s+x.n,0);let last=null,next=0;
-  const show=()=>{const m=Math.min(goal,prog.reduce((a,b)=>a+b,0));job(m?t('Claude píše otázky z „{0}“: {1} z {2}',name,m,goal):t('Claude studuje „{0}“…',name),15+m/goal*85)};show();
+  const show=()=>{const m=Math.min(goal,prog.reduce((a,b)=>a+b,0));job(m?t('AI píše otázky z „{0}“: {1} z {2}',name,m,goal):t('AI studuje „{0}“…',name),15+m/goal*85)};show();
   const run=async()=>{while(next<tasks.length&&!last?.fatal){const i=next++,task=tasks[i];let arr;stopped();
     try{const images=task.scan?await Promise.all(task.scan.map(n=>shot(src.pdf,n))):undefined;
       const p=rules(task.n,d.qs.map(q=>q.q),ql)+(task.scan?'\n\nMateriál jsou přiložené naskenované strany '+task.scan.join(', ')+' (v tomto pořadí).':'\n\n<material>\n'+task.t+'\n</material>');
+      if(!sample)arr=readJson(await remote({kind:'make',n:task.n,ql,avoid:d.qs.map(q=>q.q).slice(-60),...(images?{images:await Promise.all(images.map(b64)),pages:task.scan}:{text:task.t})},ctl.signal),true);else
       arr=await sample.json(p,{signal:ctl.signal,cache:false,...(images?{images}:{}),onText:({text})=>{prog[i]=Math.min(task.n,(text.match(/"q"\s*:/g)||[]).length);show()}});
     }catch(e){arr=salvage(e?.text);last={e,fatal:FATAL.includes(e?.code)}}
     const got=valid(arr,d);prog[i]=got.length;if(got.length){d.qs.push(...got);decks.set(d.id,d);store(d.id,d);renderHome()}show()}};
@@ -462,12 +483,13 @@ $('files').onchange=async()=>{
   $('jobErr').hidden=true;$('job').hidden=false;$('pick').classList.add('off');job(t('Připravuji…'),0);
   try{
     const sample=window.claude?.use?await claude.use('sample'):null;
-    if(!sample)throw{czech:'Otázky jde vytvářet jen po otevření hry v Claude s přihlášeným účtem.'};
-    const lim=await sample.limits().catch(()=>null);
+    if(!sample&&!srv)throw{czech:'Otázky teď vytvořit nejde. Vlož je z jiné AI.'};
+    const lim=sample?await sample.limits().catch(()=>null):{images:{maxCount:4}};cutNote=false;
     for(const f of list){try{made+=await addFile(f,want,sample,lim,ql)}catch(e){made+=e?.made||0;if(e?.code==='cancelled')break;console.warn(e);bad.push((list.length>1?f.name+': ':'')+t(e?.czech||ERR[e?.code]||'Něco se pokazilo. Zkus soubor nahrát znovu.'));if(FATAL.includes(e?.code))break}}
   }catch(e){bad.push(t(e?.czech||ERR[e?.code]||'Něco se pokazilo. Zkus to znovu.'))}
   ctl=null;$('job').hidden=true;$('pick').classList.remove('off');
-  if(bad.length){$('jobErr').hidden=false;$('jobErr').textContent=bad.join(' ')}
+  if(made&&cutNote)bad.push('Soubor je dlouhý, otázky jsou jen z jeho částí. Rozděl ho na menší PDF a nahraj je zvlášť.');
+  if(bad.length){$('jobErr').hidden=false;$('jobErr').textContent=bad.map(x=>t(x)).join(' ')}
   if(made)toast(t('Hotovo: {0}',plural(made,'nová otázka','nové otázky','nových otázek')));renderHome();
 };
 
@@ -485,7 +507,7 @@ $('impGo').onclick=()=>{
   if(!got.length)return err(d.qs.length?'Žádná nová otázka. Tyhle už v balíčku jsou, nebo nemají správný tvar.':'V textu nejsou otázky ve správném tvaru. Zkopíruj celou odpověď AI.');
   d.qs.push(...got);decks.set(d.id,d);store(d.id,d);$('impText').value=$('impName').value='';$('imp').open=false;renderHome();toast(t('Hotovo: {0}',plural(got.length,'nová otázka','nové otázky','nových otázek')));$('home').scrollTo({top:0,behavior:calm?'auto':'smooth'});
 };
-if(!window.claude?.use){for(const e of document.querySelectorAll('.ai'))e.hidden=true;$('pick').hidden=true;$('imp').open=true}
+aiMode();
 
 /* ---------- Zvuk ---------- */
 let ac;const tone=(f,d=.1,type='triangle',v=.12,at=0)=>{if($('sound').value==='0')return;try{ac??=new(window.AudioContext||webkitAudioContext)();const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch{}};
@@ -616,11 +638,11 @@ async function submit(giveUp){
   r.phase='card';r.ans=a;$('tA').blur();$('tIn').hidden=true;$('tOut').hidden=false;$('typ').scrollTop=0;
   $('tMy').textContent=a;$('tMy').hidden=$('tMyL').hidden=!a;$('tM').textContent=q.a;$('tE').textContent=q.e||'';$('tP').textContent=q.p?t('Najdeš to na straně {0}.',q.p):'';
   $('tNext').hidden=$('tOver').hidden=$('tSelf').hidden=$('tSkip').hidden=true;$('tF').hidden=true;
-  if(!a)return verdict('no');if(exact(q,a))return verdict('ok');if(!asker)return selfJudge();
-  $('tV').className='';$('tV').textContent=t('Claude čte tvoji odpověď…');$('tSkip').hidden=false;
+  if(!a)return verdict('no');if(exact(q,a))return verdict('ok');if(!asker&&!srv)return selfJudge();
+  $('tV').className='';$('tV').textContent=t('AI čte tvoji odpověď…');$('tSkip').hidden=false;
   const ctl=judge=new AbortController();
   try{
-    const x=await asker.json(`Jsi laskavý, ale věcně přesný učitel. Posuď, jestli odpověď studenta vystihuje podstatu správné odpovědi.
+    const x=!asker?readJson(await remote({kind:'judge',q:q.q,a:q.a,k:q.k||[],ans:a,lang},ctl.signal)):await asker.json(`Jsi laskavý, ale věcně přesný učitel. Posuď, jestli odpověď studenta vystihuje podstatu správné odpovědi.
 
 - Rozhoduje význam. Vlastní slova, synonyma, jiný slovosled, překlepy, chybějící diakritika, hovorová čeština i odpověď v jiném jazyce jsou v pořádku.
 - Odpověď může být stručnější než vzorová, když obsahuje to hlavní. Správné informace navíc nevadí.
