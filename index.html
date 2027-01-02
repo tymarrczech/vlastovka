@@ -405,7 +405,8 @@ const EN={
 "Hra už na tento měsíc vyčerpala limit AI. Otázky můžeš vložit z jiné AI.": "The game has used up its AI limit for this month. You can still paste questions from another AI.",
 "AI teď neodpovídá. Zkus to za chvíli znovu.": "The AI is not responding right now. Try again in a moment.",
 "Otázky teď vytvořit nejde. Vlož je z jiné AI.": "Questions cannot be created right now. Paste them from another AI.",
-"Soubor je dlouhý, otázky jsou jen z jeho částí. Rozděl ho na menší PDF a nahraj je zvlášť.": "The file is long, so the questions cover only parts of it. Split it into smaller PDFs and upload them separately."
+"Soubor je dlouhý, otázky jsou jen z jeho částí. Rozděl ho na menší PDF a nahraj je zvlášť.": "The file is long, so the questions cover only parts of it. Split it into smaller PDFs and upload them separately.",
+"Část souboru se nepodařilo zpracovat, některé otázky můžou chybět. Nahraj soubor ještě jednou, nové se přidají.": "Part of the file could not be processed, so some questions may be missing. Upload it again and the new ones will be added."
 };
 let lang=ls.get('lang','cs')==='en'?'en':'cs';
 const t=(s,...a)=>((lang==='en'&&EN[s])||s).replace(/\{(\d)\}/g,(m,i)=>a[i]);
@@ -482,7 +483,7 @@ for(const[k,v]of Object.entries(ls.get('local',{})))take(k,v);
 const fold=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const words=s=>new Set((fold(s).match(/[\p{L}\p{N}]+/gu)||[]).filter(w=>w.length>2));
 const sim=(a,b)=>{const x=words(a),y=words(b);let n=0;for(const w of x)if(y.has(w))n++;return n/(x.size+y.size-n||1)};
-const same=(a,b)=>{const v=sim(a.q,b.q);return v>=.8||v>=.45&&fold(a.a)===fold(b.a)};
+const same=(a,b)=>{const v=sim(a.q,b.q);if(v>=.95)return true;return v>=.65&&(fold(a.a)===fold(b.a)||sim(a.a,b.a)>=.85)};
 const known=d=>d.qs.length?Math.round(d.qs.filter(q=>q.b>=2).length/d.qs.length*100):0;
 const shown=()=>decks.size?[...decks.values()]:[lang==='en'?SAMPLE_EN:SAMPLE];
 const pool=()=>shown().filter(d=>d.sample||!off.has(d.id)).flatMap(d=>d.qs).filter(q=>!q.o||$('mode').value!=='choice');
@@ -552,8 +553,9 @@ const QL={auto:'Piš ve stejném jazyce, v jakém je materiál.',cs:'Otázky, od
 const rules=(n,avoid,ql)=>`Jsi zkušený učitel. Z přiloženého studijního materiálu vytvoř ${n} kvízových otázek do arkádové hry, ve které se student učí.
 
 Pravidla:
-- Ptej se na to, co je v látce nejdůležitější: pojmy, souvislosti, příčiny, vzorce, data. Nikdy na čísla stran, autory skript, obsah nebo formální údaje dokumentu.
-- Otázky rozlož rovnoměrně po celém materiálu a neopakuj je. Vycházej jen z materiálu.
+- Nejdřív zjisti, jestli materiál už obsahuje hotové otázky nebo úkoly (seznam ke zkoušce, test, otázky na konci kapitoly). Pokud ano, použij úplně všechny, popořadě a se stejným významem. Žádnou nevynech, neslučuj ani nenahrazuj, i kdyby jich bylo víc než ${n}. Odpověď vezmi z materiálu. Když v něm není, napiš správnou podle obecně známých faktů a otázku vynech jen tehdy, když odpověď spolehlivě neznáš. Otázka s vypsanými možnostmi si je nechá. Teprve potom doplň nové otázky do počtu ${n}.
+- U nových otázek se ptej na to, co je v látce nejdůležitější: pojmy, souvislosti, příčiny, vzorce, data. Nikdy na čísla stran, autory skript, obsah nebo formální údaje dokumentu.
+- Otázky rozlož rovnoměrně po celém materiálu a neopakuj je. Nové otázky vycházejí jen z materiálu.
 - ${QL[ql]}
 - Otázka "q" má nejvýš 120 znaků a dává smysl sama o sobě, bez odkazu na text nebo obrázek.
 - U otázky s možnostmi má odpověď "a" nejvýš 45 znaků. Hráč ji čte za letu, čím kratší, tím lepší.
@@ -574,28 +576,36 @@ function valid(arr,d){const have=new Set(d.qs.map(q=>q.q.toLowerCase())),out=[];
   return out}
 const salvage=t=>(String(t||'').match(/\{[^{}]*\}/g)||[]).flatMap(s=>{try{return[JSON.parse(s)]}catch{return[]}});
 
-let cutNote=false;
+let cutNote=false,lostNote=false;
+// kolik hotových otázek už v textu je: řádky s otazníkem, v testech i číslované řádky
+const readyQ=x=>{const L=x.split('\n').map(l=>l.trim()),a=L.filter(l=>l.length>8&&/\?["“”)\s]*$/.test(l)).length,b=L.filter(l=>/^\d{1,3}\s*[.)]\s*\S{2}/.test(l)).length;return Math.max(a,b>=5&&/otázk|otazk|test|zkouš|kvíz|question|quiz|exam/i.test(x)?b:0)};
+// rozdělí text na části jen na začátku řádku, nejlíp před otázkou nebo odstavcem, aby žádnou otázku nerozřízl
+function parts(x,k){const out=[];let a=0;for(let i=1;i<=k;i++){let b=x.length;if(i<k){const t0=Math.round(x.length*i/k),z=x.slice(t0,t0+1500),m=z.match(/\n(?=\s*\d{1,3}\s*[.)]\s)/)||z.match(/\n\s*\n/)||z.match(/\n/);b=m?t0+m.index+1:t0}if(b>a)out.push([a,b]);a=Math.max(a,b)}return out}
 async function addFile(f,want,sample,lim,ql){
   const src=await readFile(f,!!lim?.images),tasks=[],name=(f.name.replace(/\.(pdf|txt)$/i,'').replace(/_/g,' ').trim()||'PDF')+(QS[ql]||'');
   const chars=src.pages.reduce((s,p)=>s+p.t.length,0),all=src.pages.length+src.scans.length;
   if(src.pages.length){
-    const n=Math.max(3,Math.round(want*src.pages.length/all)),k=sample?Math.max(Math.ceil(n/15),Math.ceil(chars/80000)):Math.min(8,Math.max(Math.ceil(n/12),Math.ceil(chars/55000))),size=Math.max(1,Math.ceil(chars/k));
-    const text=src.pages.map(p=>(p.n?'[strana '+p.n+']\n':'')+p.t).join('\n\n'),step=Math.ceil(text.length/k);
-    for(let i=0;i<k;i++){let tx=text.slice(i*step,(i+1)*step);if(!sample&&tx.length>55000){tx=tx.slice(0,55000);cutNote=true}const pm=[...text.slice(0,i*step).matchAll(/\[strana (\d+)\]/g)].pop();if(pm)tx=pm[0]+'\n'+tx;tasks.push({n:Math.ceil(n/k),t:tx})}
+    const text=src.pages.map(p=>(p.n?'[strana '+p.n+']\n':'')+p.t).join('\n\n'),n=Math.max(3,Math.round(want*src.pages.length/all),Math.min(90,readyQ(text))),lim_=sample?80000:55000;
+    const k=Math.max(Math.ceil(n/(sample?15:12)),Math.ceil(chars/lim_)),P=parts(text,Math.min(k,sample?99:8,Math.max(1,Math.floor(text.length/400))));
+    for(const[a,b]of P){let tx=text.slice(a,b);if(!sample&&tx.length>lim_){tx=tx.slice(0,lim_);cutNote=true}const pm=[...text.slice(0,a).matchAll(/\[strana (\d+)\]/g)].pop();if(pm)tx=pm[0]+'\n'+tx;tasks.push({n:Math.max(Math.ceil(n/P.length),Math.min(18,readyQ(tx))),t:tx})}
   }
   if(src.scans.length){const per=Math.min(lim.images.maxCount||1,6),use=src.scans.slice(0,sample?60:32),n=Math.max(3,Math.round(want*src.scans.length/all));
     for(let i=0;i<use.length;i+=per)tasks.push({n:Math.max(2,Math.ceil(n*per/use.length)),scan:use.slice(i,i+per)})}
   let d=[...decks.values()].find(x=>x.name===name);const fresh=!d;d??={kind:'deck',id:uid(),name,qs:[]};
-  const start=d.qs.length,prog=tasks.map(()=>0),goal=tasks.reduce((s,x)=>s+x.n,0);let last=null,next=0;
+  const start=d.qs.length,prog=tasks.map(()=>0),goal=tasks.reduce((s,x)=>s+x.n,0);let last=null,next=0;const bad_=new Set();
   const show=()=>{const m=Math.min(goal,prog.reduce((a,b)=>a+b,0));job(m?t('AI píše otázky z „{0}“: {1} z {2}',name,m,goal):t('AI studuje „{0}“…',name),15+m/goal*85)};show();
-  const run=async()=>{while(next<tasks.length&&!last?.fatal){const i=next++,task=tasks[i];let arr;stopped();
+  const need=tasks.map(x=>x.n),work=tasks.map((_,i)=>i);
+  const run=async()=>{while(next<work.length&&!last?.fatal){const i=work[next++],task={...tasks[i],n:need[i]};let arr,had=prog[i];stopped();
     try{const images=task.scan?await Promise.all(task.scan.map(n=>shot(src.pdf,n))):undefined;
       const p=rules(task.n,d.qs.map(q=>q.q),ql)+(task.scan?'\n\nMateriál jsou přiložené naskenované strany '+task.scan.join(', ')+' (v tomto pořadí).':'\n\n<material>\n'+task.t+'\n</material>');
       if(!sample)arr=readJson(await remote({kind:'make',n:task.n,ql,avoid:d.qs.map(q=>q.q).slice(-60),...(images?{images:await Promise.all(images.map(b64)),pages:task.scan}:{text:task.t})},ctl.signal),true);else
-      arr=await sample.json(p,{signal:ctl.signal,cache:false,...(images?{images}:{}),onText:({text})=>{prog[i]=Math.min(task.n,(text.match(/"q"\s*:/g)||[]).length);show()}});
-    }catch(e){arr=salvage(e?.text);last={e,fatal:FATAL.includes(e?.code)}}
-    const got=valid(arr,d);prog[i]=got.length;if(got.length){d.qs.push(...got);decks.set(d.id,d);store(d.id,d);renderHome()}show()}};
+      arr=await sample.json(p,{signal:ctl.signal,cache:false,...(images?{images}:{}),onText:({text})=>{prog[i]=had+Math.min(task.n,(text.match(/"q"\s*:/g)||[]).length);show()}});
+    }catch(e){arr=salvage(e?.text);last={e,fatal:FATAL.includes(e?.code)};bad_.add(i)}
+    const got=valid(arr,d);prog[i]=had+got.length;need[i]-=got.length;if(got.length)bad_.delete(i);if(got.length){d.qs.push(...got);decks.set(d.id,d);store(d.id,d);renderHome()}show()}};
   await Promise.all([run(),run()]);
+  // druhé kolo: nepovedené části a ty, kde výrazně chybí otázky
+  if(!last?.fatal){const again_=tasks.map((_,i)=>i).filter(i=>bad_.has(i)||need[i]>=Math.max(3,tasks[i].n*.3)).sort((a,b)=>need[b]-need[a]).slice(0,4);if(again_.length){work.push(...again_);await Promise.all([run(),run()])}}
+  if(bad_.size)lostNote=true;
   src.pdf?.destroy();
   const made=d.qs.length-start;
   if(last?.fatal)throw{...last.e,made};
@@ -609,10 +619,11 @@ $('files').onchange=async()=>{
   try{
     const sample=window.claude?.use?await claude.use('sample'):null;
     if(!sample&&!srv)throw{czech:'Otázky teď vytvořit nejde. Vlož je z jiné AI.'};
-    const lim=sample?await sample.limits().catch(()=>null):{images:{maxCount:4}};cutNote=false;
+    const lim=sample?await sample.limits().catch(()=>null):{images:{maxCount:4}};cutNote=lostNote=false;
     for(const f of list){try{made+=await addFile(f,want,sample,lim,ql)}catch(e){made+=e?.made||0;if(e?.code==='cancelled')break;console.warn(e);bad.push((list.length>1?f.name+': ':'')+t(e?.czech||ERR[e?.code]||'Něco se pokazilo. Zkus soubor nahrát znovu.'));if(FATAL.includes(e?.code))break}}
   }catch(e){bad.push(t(e?.czech||ERR[e?.code]||'Něco se pokazilo. Zkus to znovu.'))}
   ctl=null;$('job').hidden=true;$('pick').classList.remove('off');
+  if(made&&lostNote)bad.push('Část souboru se nepodařilo zpracovat, některé otázky můžou chybět. Nahraj soubor ještě jednou, nové se přidají.');
   if(made&&cutNote)bad.push('Soubor je dlouhý, otázky jsou jen z jeho částí. Rozděl ho na menší PDF a nahraj je zvlášť.');
   if(bad.length){$('jobErr').hidden=false;$('jobErr').textContent=bad.map(x=>t(x)).join(' ')}
   if(made)toast(t('Hotovo: {0}',plural(made,'nová otázka','nové otázky','nových otázek')));renderHome();
