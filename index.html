@@ -390,8 +390,9 @@ for(const k of['tempo','sound','count','qlang','len','mode']){const v=ls.get(k);
 /* ---------- AI mimo Claude: malý server hry ---------- */
 const API=window.claude?.use||!/^https?:$/.test(location.protocol)?null:/\.github\.io$/.test(location.hostname)?'https://kaleidoscopic-profiterole-b15f29.netlify.app/api/quiz':'/api/quiz';
 let srv=false;
+const device=()=>{let d=ls.get('device',null);if(!d)ls.set('device',d=uid());return d};
 async function remote(body,signal){
-  let x;try{x=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal})}catch(e){throw signal?.aborted?{code:'cancelled'}:{czech:'Server hry neodpovídá. Zkontroluj připojení a zkus to znovu.'}}
+  let x;try{x=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...body,u:device()}),signal})}catch(e){throw signal?.aborted?{code:'cancelled'}:{czech:'Server hry neodpovídá. Zkontroluj připojení a zkus to znovu.'}}
   const d=await x.json().catch(()=>({}));if(x.ok&&typeof d.text==='string')return d.text;
   throw{code:{day:'day_limit',month:'month_limit'}[d.error]||'cloud_error'}}
 const readJson=(x,arr)=>{const a=arr?'[':'{',b=arr?']':'}',i=x.indexOf(a),j=x.lastIndexOf(b);try{return JSON.parse(x.slice(i,j+1))}catch{return arr?salvage(x):null}};
