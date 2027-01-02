@@ -8,6 +8,9 @@ Mobilní 2D arkáda, ve které se učíš z vlastních PDF. Papírová vlaštovk
 - Otázky, odpovědi a vysvětlení, které z podkladů vytvoří Claude
 - Otázky s možnostmi i otevřené otázky, na které hráč odpovídá vlastními slovy a Claude posuzuje význam
 - Otázky v jazyce PDF, česky, anglicky, nebo anglicky s vysvětlením v češtině
+- Obchod, kde se za nalétané body kupuje nový vzhled: ptáci, doplňky, stopy za letem a krajiny
+- Statistiky za týden, měsíc i celkem s koláčovým a sloupcovým grafem
+- Žebříček kamarádů: výsledky si hráči posílají odkazem, výsledky se nikam nenahrávají
 - Rozhraní v češtině a angličtině
 - Častější opakování toho, co hráč neumí, a procvičení samotných chyb
 
@@ -23,6 +26,10 @@ Otázky jde i vložit ručně: hra dá hotové zadání pro libovolnou AI, její
 ## Ikona na ploše
 
 Otevři hru na webu (GitHub Pages) a přidej ji na plochu: na iPhonu v Safari přes Sdílet a Přidat na plochu, na Androidu v Chromu přes nabídku a Přidat na plochu.
+
+## Kde jsou uložená data
+
+Na webu se balíčky, body, nákupy, statistiky i žebříček ukládají jen v prohlížeči daného zařízení. Smazáním dat prohlížeče zmizí.
 
 ## Ovládání
 
